@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}JA3 Fingerprint — SecureLab{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-ja3">
+    <div class="container">
+        <div class="page-hero-content">
+            <div class="page-badge">🔑 Fingerprinting</div>
+            <h1>JA3 TLS Fingerprinting</h1>
+            <p>Generate JA3 fingerprints that uniquely identify TLS client implementations.
+               Understand how security tools use <code>ssl</code>, <code>socket</code>, and <code>hashlib.md5</code>
+               to build a unique signature from the Client Hello packet.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Concept Explainer -->
+<section class="concept-explainer section-pad">
+    <div class="container">
+        <div class="explainer-grid">
+            <div class="explainer-visual">
+                <div class="ja3-diagram">
+                    <div class="ja3-box">Client Hello Packet</div>
+                    <div class="ja3-arrow">↓ extract fields</div>
+                    <div class="ja3-components">
+                        <div class="ja3-comp comp-version">TLS Version<br><code>771</code></div>
+                        <div class="ja3-comp comp-ciphers">Cipher Suites<br><code>49195,49199,52393...</code></div>
+                        <div class="ja3-comp comp-ext">Extensions<br><code>0,10,11,13...</code></div>
+                        <div class="ja3-comp comp-curves">Elliptic Curves<br><code>29,23,24</code></div>
+                        <div class="ja3-comp comp-formats">EC Point Formats<br><code>0</code></div>
+                    </div>
+                    <div class="ja3-arrow">↓ join with commas</div>
+                    <div class="ja3-string-box">
+                        <code>771,49195-49199-52393,0-10-11-13-16,29-23-24,0</code>
+                    </div>
+                    <div class="ja3-arrow">↓ hashlib.md5()</div>
+                    <div class="ja3-hash-box">
+                        <code>e7d705a3286e19ea42f587b344ee6865</code>
+                    </div>
+                </div>
+            </div>
+            <div class="explainer-text">
+                <h2>What is JA3?</h2>
+                <p>JA3 was developed by John Althouse at Salesforce as a way to fingerprint TLS client
+                   implementations. Because different clients (Chrome, Firefox, curl, malware) configure
+                   their TLS Client Hello differently, the resulting hash is often unique per application.</p>
+
+                <h3>Why It Matters</h3>
+                <ul class="explainer-list">
+                    <li>🛡️ Security teams use JA3 to detect anomalous TLS clients on their network</li>
+                    <li>🦠 Malware often has a unique JA3 hash used for C2 communication</li>
+                    <li>🤖 Bot detection systems check JA3 to identify automated traffic</li>
+                    <li>📊 Threat intelligence platforms share JA3 hashes of known bad actors</li>
+                </ul>
+
+                <div class="info-box">
+                    <strong>⚠️ Important Note</strong>
+                    <p>True JA3 fingerprinting requires packet-level capture of the Client Hello (usually via libpcap/Scapy).
+                       This tool simulates the hash using the Python ssl context's negotiated parameters to demonstrate
+                       the concept.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- JA3 Tool -->
+<section class="tool-section section-pad bg-dark-alt">
+    <div class="container">
+        <div class="tool-layout">
+            <div class="tool-panel">
+                <div class="panel-header">
+                    <h3>🔑 Generate JA3 Fingerprint</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="input-group">
+                        <label for="ja3HostInput">Target Hostname</label>
+                        <div class="input-row">
+                            <input type="text" id="ja3HostInput" placeholder="e.g. github.com"
+                                   class="text-input" autocomplete="off">
+                            <button class="btn btn-primary" onclick="generateJA3()">Generate</button>
+                        </div>
+                        <small class="input-hint">The JA3 is computed from the TLS Client Hello our Python ssl module sends</small>
+                    </div>
+                    <div class="quick-examples">
+                        <span class="examples-label">Try:</span>
+                        <button class="example-btn" onclick="quickJA3('github.com')">github.com</button>
+                        <button class="example-btn" onclick="quickJA3('python.org')">python.org</button>
+                        <button class="example-btn" onclick="quickJA3('cloudflare.com')">cloudflare.com</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="concept-panel">
+                <h4>📊 JA3 Components</h4>
+                <div class="concept-items">
+                    <div class="concept-item">
+                        <span class="ci-icon">1️⃣</span>
+                        <div><strong>TLS Version</strong><br>Decimal value: TLS 1.2 = 771, TLS 1.3 = 772</div>
+                    </div>
+                    <div class="concept-item">
+                        <span class="ci-icon">2️⃣</span>
+                        <div><strong>Cipher Suites</strong><br>Decimal values of supported ciphers, dash-separated</div>
+                    </div>
+                    <div class="concept-item">
+                        <span class="ci-icon">3️⃣</span>
+                        <div><strong>Extensions</strong><br>TLS extension type codes the client advertises</div>
+                    </div>
+                    <div class="concept-item">
+                        <span class="ci-icon">4️⃣</span>
+                        <div><strong>Elliptic Curves</strong><br>Supported named curves for ECDH key exchange</div>
+                    </div>
+                    <div class="concept-item">
+                        <span class="ci-icon">5️⃣</span>
+                        <div><strong>EC Point Formats</strong><br>How elliptic curve points are encoded</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="ja3Loading" class="loading-state hidden">
+            <div class="spinner"></div>
+            <p>Establishing TLS connection and computing fingerprint...</p>
+        </div>
+
+        <!-- Error -->
+        <div id="ja3Error" class="error-card hidden">
+            <span class="error-icon">⚠️</span>
+            <div>
+                <strong>Generation Failed</strong>
+                <p id="ja3ErrorMsg"></p>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="ja3Results" class="results-container hidden">
+
+            <!-- JA3 Hash Display -->
+            <div class="ja3-result-hero">
+                <div class="ja3-result-label">JA3 Fingerprint Hash (MD5)</div>
+                <div class="ja3-hash-display" id="ja3HashDisplay">—</div>
+                <button class="copy-btn-lg" onclick="copyJA3Hash()">📋 Copy Hash</button>
+            </div>
+
+            <div class="results-grid">
+                <!-- JA3 String -->
+                <div class="result-card result-card-wide">
+                    <div class="result-card-header">
+                        <span>🔗</span> JA3 String (pre-hash)
+                    </div>
+                    <div class="result-card-body">
+                        <code class="ja3-raw-string" id="ja3StringDisplay"></code>
+                        <div class="ja3-string-parts" id="ja3StringParts"></div>
+                    </div>
+                </div>
+
+                <!-- Components Breakdown -->
+                <div class="result-card">
+                    <div class="result-card-header">
+                        <span>🧩</span> Component Counts
+                    </div>
+                    <div class="result-card-body" id="ja3ComponentsInfo"></div>
+                </div>
+
+                <!-- TLS Info -->
+                <div class="result-card">
+                    <div class="result-card-header">
+                        <span>🔒</span> TLS Connection Info
+                    </div>
+                    <div class="result-card-body" id="ja3TLSInfo"></div>
+                </div>
+
+                <!-- Database Lookup -->
+                <div class="result-card result-card-wide">
+                    <div class="result-card-header">
+                        <span>🗄️</span> Known Fingerprint Database Lookup
+                    </div>
+                    <div class="result-card-body" id="ja3DBLookup"></div>
+                </div>
+
+                <!-- Explanation -->
+                <div class="result-card result-card-full">
+                    <div class="result-card-header">
+                        <span>📚</span> JA3 Use Cases
+                    </div>
+                    <div class="result-card-body" id="ja3Explanation"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Python Code -->
+<section class="code-example-section section-pad">
+    <div class="container">
+        <div class="section-header">
+            <h2>How JA3 is Computed in Python</h2>
+        </div>
+        <div class="code-tabs">
+            <button class="code-tab active" data-code="ja3code">JA3 Generation</button>
+            <button class="code-tab" data-code="ja3hash">MD5 Hashing</button>
+            <button class="code-tab" data-code="ja3full">Full Example</button>
+        </div>
+        <div class="code-block-wrap" id="ja3code">
+<pre class="code-block lang-python"><span class="kw">import</span> ssl, socket
+
+<span class="comment"># JA3 components from Client Hello</span>
+tls_version = <span class="num">771</span>          <span class="comment"># TLS 1.2 = 0x0303 = 771</span>
+ciphers     = <span class="str">"49195-49199-52393-52392-49196-49200"</span>
+extensions  = <span class="str">"0-10-11-13-16-23-35-51"</span>
+curves      = <span class="str">"29-23-24"</span>
+ec_formats  = <span class="str">"0"</span>
+
+<span class="comment"># Build the JA3 string by joining fields with commas</span>
+ja3_str = <span class="str">f"<span class="interp">{tls_version}</span>,<span class="interp">{ciphers}</span>,<span class="interp">{extensions}</span>,<span class="interp">{curves}</span>,<span class="interp">{ec_formats}</span>"</span>
+<span class="builtin">print</span>(<span class="str">"JA3 String:"</span>, ja3_str)</pre>
+        </div>
+        <div class="code-block-wrap hidden" id="ja3hash">
+<pre class="code-block lang-python"><span class="kw">import</span> hashlib
+
+ja3_string = <span class="str">"771,49195-49199,0-10-11-13,29-23-24,0"</span>
+
+<span class="comment"># Hash the string with MD5 to get the JA3 fingerprint</span>
+ja3_hash = hashlib.md5(ja3_string.encode()).hexdigest()
+
+<span class="builtin">print</span>(<span class="str">"JA3 Hash:"</span>, ja3_hash)
+<span class="comment"># Output: a 32-character MD5 hex string</span>
+<span class="comment"># e.g. e7d705a3286e19ea42f587b344ee6865</span></pre>
+        </div>
+        <div class="code-block-wrap hidden" id="ja3full">
+<pre class="code-block lang-python"><span class="kw">import</span> ssl, socket, hashlib
+
+<span class="kw">def</span> <span class="fn">get_ja3</span>(hostname, port=<span class="num">443</span>):
+    context = ssl.create_default_context()
+
+    <span class="kw">with</span> socket.create_connection((hostname, port)) <span class="kw">as</span> sock:
+        <span class="kw">with</span> context.wrap_socket(sock, server_hostname=hostname) <span class="kw">as</span> ssock:
+            cipher = ssock.cipher()
+            version = ssock.version()
+
+    <span class="comment"># Map version string to decimal code</span>
+    version_map = {<span class="str">'TLSv1'</span>: <span class="num">769</span>, <span class="str">'TLSv1.1'</span>: <span class="num">770</span>,
+                   <span class="str">'TLSv1.2'</span>: <span class="num">771</span>, <span class="str">'TLSv1.3'</span>: <span class="num">772</span>}
+    tls_ver = version_map.get(version, <span class="num">771</span>)
+
+    <span class="comment"># In real JA3 you'd capture the Client Hello packet</span>
+    <span class="comment"># Here we simulate with context cipher list</span>
+    ciphers = context.get_ciphers()
+    cipher_codes = <span class="str">"-"</span>.join(<span class="builtin">str</span>(<span class="builtin">abs</span>(<span class="builtin">hash</span>(c[<span class="str">'name'</span>])) % <span class="num">65536</span>)
+                             <span class="kw">for</span> c <span class="kw">in</span> ciphers[:<span class="num">10</span>])
+
+    extensions  = <span class="str">"0-10-11-13-16-23-35-51"</span>
+    curves      = <span class="str">"23-24-25-29"</span>
+    ec_formats  = <span class="str">"0"</span>
+
+    ja3_str = <span class="str">f"<span class="interp">{tls_ver}</span>,<span class="interp">{cipher_codes}</span>,<span class="interp">{extensions}</span>,<span class="interp">{curves}</span>,<span class="interp">{ec_formats}</span>"</span>
+    ja3_hash = hashlib.md5(ja3_str.encode()).hexdigest()
+
+    <span class="kw">return</span> {<span class="str">'ja3_string'</span>: ja3_str, <span class="str">'ja3_hash'</span>: ja3_hash}
+
+result = get_ja3(<span class="str">"github.com"</span>)
+<span class="builtin">print</span>(<span class="str">"JA3:"</span>, result[<span class="str">'ja3_hash'</span>])</pre>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastJA3 = null;
+
+async function generateJA3() {
+    const hostname = document.getElementById('ja3HostInput').value.trim();
+    if (!hostname) return showJA3Error('Please enter a hostname.');
+
+    setJA3Loading(true);
+    hideJA3All();
+
+    try {
+        const res = await fetch('/api/ja3/generate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({hostname})
+        });
+        const data = await res.json();
+        setJA3Loading(false);
+
+        if (data.error) return showJA3Error(data.error);
+        lastJA3 = data;
+        renderJA3Results(data);
+    } catch (e) {
+        setJA3Loading(false);
+        showJA3Error('Network error: ' + e.message);
+    }
+}
+
+function quickJA3(h) {
+    document.getElementById('ja3HostInput').value = h;
+    generateJA3();
+}
+
+function renderJA3Results(data) {
+    // Big hash display
+    document.getElementById('ja3HashDisplay').textContent = data.ja3_hash || '—';
+
+    // JA3 string
+    document.getElementById('ja3StringDisplay').textContent = data.ja3_string || '—';
+
+    // JA3 string parts legend
+    const parts = data.ja3_string?.split(',') || [];
+    const labels = ['TLS Version', 'Cipher Suites', 'Extensions', 'Elliptic Curves', 'EC Point Formats'];
+    document.getElementById('ja3StringParts').innerHTML = parts.map((p, i) =>
+        `<div class="string-part"><span class="sp-label">${labels[i] || ''}</span><code class="sp-val">${p}</code></div>`
+    ).join('');
+
+    // Components
+    const comp = data.components || {};
+    document.getElementById('ja3ComponentsInfo').innerHTML = makeKVTable([
+        ['TLS Version Code', comp.tls_version_code],
+        ['Ciphers Count', comp.cipher_count],
+        ['Extensions Count', comp.extension_count],
+        ['Elliptic Curves', comp.elliptic_curves_count],
+        ['EC Point Formats', comp.elliptic_curve_formats_count]
+    ]);
+
+    // TLS Info
+    document.getElementById('ja3TLSInfo').innerHTML = makeKVTable([
+        ['Hostname', data.hostname],
+        ['TLS Version', `<span class="badge badge-blue">${data.tls_version || 'N/A'}</span>`],
+        ['Cipher Suite', data.cipher_suite],
+        ['Port', data.port]
+    ]);
+
+    // Database lookup
+    const knownDB = {
+        'e7d705a3286e19ea42f587b344ee6865': {name: 'Standard Chrome Browser', type: 'Web Browser', risk: 'Low'},
+        'e35df3e00ca4ef31d42b34bebaa2f86e': {name: 'Standard Firefox Browser', type: 'Web Browser', risk: 'Low'},
+        '6734f37431670b3ab4292b8f60f29984': {name: 'Malware (Generic)', type: 'Malicious', risk: 'High'},
+        'ada70206e40642a3e4461f35503241d5': {name: 'Metasploit Framework', type: 'Security Tool', risk: 'Medium'}
+    };
+    const known = knownDB[data.ja3_hash];
+    const riskColor = known ? (known.risk === 'High' ? 'badge-red' : known.risk === 'Medium' ? 'badge-yellow' : 'badge-green') : '';
+    document.getElementById('ja3DBLookup').innerHTML = known
+        ? makeKVTable([
+            ['Identified As', known.name],
+            ['Client Type', known.type],
+            ['Risk Level', `<span class="badge ${riskColor}">${known.risk}</span>`]
+          ])
+        : `<div class="db-miss">
+                <span class="db-miss-icon">🔍</span>
+                <div>
+                    <strong>Hash not in demo database</strong><br>
+                    <small>Hash: <code>${data.ja3_hash}</code> — not matched to any known entry in this educational database.</small>
+                </div>
+           </div>`;
+
+    // Use cases
+    const exp = data.explanation || {};
+    const cases = exp.use_cases || [];
+    document.getElementById('ja3Explanation').innerHTML = `
+        <div class="use-cases-grid">
+            ${cases.map(uc => `<div class="use-case-item">✅ ${uc}</div>`).join('')}
+        </div>`;
+
+    document.getElementById('ja3Results').classList.remove('hidden');
+}
+
+function makeKVTable(rows) {
+    return `<table class="kv-table">${rows.map(([k,v]) =>
+        `<tr><td class="kv-key">${k}</td><td class="kv-val">${v ?? '<em>N/A</em>'}</td></tr>`
+    ).join('')}</table>`;
+}
+
+function copyJA3Hash() {
+    if (lastJA3?.ja3_hash) navigator.clipboard.writeText(lastJA3.ja3_hash);
+}
+
+function setJA3Loading(show) {
+    document.getElementById('ja3Loading').classList.toggle('hidden', !show);
+}
+function showJA3Error(msg) {
+    document.getElementById('ja3ErrorMsg').textContent = msg;
+    document.getElementById('ja3Error').classList.remove('hidden');
+}
+function hideJA3All() {
+    ['ja3Error','ja3Results'].forEach(id => document.getElementById(id).classList.add('hidden'));
+}
+
+// Code tabs
+document.querySelectorAll('.code-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.code-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.code-block-wrap').forEach(c => c.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.code).classList.remove('hidden');
+    });
+});
+
+document.getElementById('ja3HostInput').addEventListener('keypress', e => {
+    if (e.key === 'Enter') generateJA3();
+});
+</script>
+{% endblock %}

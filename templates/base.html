@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TLS & JA3 Security Lab{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Background particles -->
+    <div class="bg-particles" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="nav-brand">
+                <span class="brand-icon">🔐</span>
+                <span class="brand-text">SecureLab</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+                <span></span><span></span><span></span>
+            </button>
+            <ul class="nav-links" id="navLinks">
+                <li>
+                    <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+                        <span class="nav-icon">🏠</span> Home
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('tls_page') }}" class="nav-link {% if request.endpoint == 'tls_page' %}active{% endif %}">
+                        <span class="nav-icon">🔒</span> TLS Inspector
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('ja3_page') }}" class="nav-link {% if request.endpoint == 'ja3_page' %}active{% endif %}">
+                        <span class="nav-icon">🔑</span> JA3 Fingerprint
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('scraper_page') }}" class="nav-link {% if request.endpoint == 'scraper_page' %}active{% endif %}">
+                        <span class="nav-icon">🤖</span> Web Scraper
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('about_page') }}" class="nav-link {% if request.endpoint == 'about_page' %}active{% endif %}">
+                        <span class="nav-icon">📚</span> About
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-section">
+                    <h4>🔐 SecureLab</h4>
+                    <p>An educational tool for learning TLS, JA3 fingerprinting, and ethical web scraping concepts.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Tools</h4>
+                    <ul>
+                        <li><a href="{{ url_for('tls_page') }}">TLS Inspector</a></li>
+                        <li><a href="{{ url_for('ja3_page') }}">JA3 Fingerprint</a></li>
+                        <li><a href="{{ url_for('scraper_page') }}">Web Scraper</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Concepts</h4>
+                    <ul>
+                        <li><a href="{{ url_for('about_page') }}#tls">TLS/SSL Protocol</a></li>
+                        <li><a href="{{ url_for('about_page') }}#ja3">JA3 Fingerprinting</a></li>
+                        <li><a href="{{ url_for('about_page') }}#robots">Robots.txt</a></li>
+                        <li><a href="{{ url_for('about_page') }}#beautifulsoup">BeautifulSoup</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Tech Stack</h4>
+                    <ul>
+                        <li>Python + Flask</li>
+                        <li>ssl + socket</li>
+                        <li>BeautifulSoup4</li>
+                        <li>RobotFileParser</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>Built for educational purposes · TLS/JA3/BeautifulSoup/socket/robotparser</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

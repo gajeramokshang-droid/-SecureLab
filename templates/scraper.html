@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% block title %}Web Scraper — SecureLab{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-scraper">
+    <div class="container">
+        <div class="page-hero-content">
+            <div class="page-badge">🤖 Ethical Scraping</div>
+            <h1>Ethical Web Scraper</h1>
+            <p>Scrape websites the right way. This tool first checks <code>robots.txt</code> using Python's
+               <code>urllib.robotparser</code>, resolves IPs with <code>socket</code>, fetches over HTTPS,
+               then parses HTML with <code>BeautifulSoup4</code>.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Tab Navigation -->
+<section class="tool-tabs-section section-pad">
+    <div class="container">
+        <div class="tab-buttons">
+            <button class="tab-btn active" data-tab="robots-tab">🤖 Check robots.txt</button>
+            <button class="tab-btn" data-tab="scrape-tab">🔍 Scrape Page</button>
+        </div>
+
+        <!-- ROBOTS.TXT TAB -->
+        <div class="tab-content active" id="robots-tab">
+            <div class="tool-layout">
+                <div class="tool-panel">
+                    <div class="panel-header">
+                        <h3>🤖 robots.txt Checker</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="input-group">
+                            <label for="robotsURL">Website URL</label>
+                            <div class="input-row">
+                                <input type="text" id="robotsURL" placeholder="https://books.toscrape.com"
+                                       class="text-input">
+                                <button class="btn btn-primary" onclick="checkRobots()">Check</button>
+                            </div>
+                        </div>
+                        <div class="quick-examples">
+                            <span class="examples-label">Try:</span>
+                            <button class="example-btn" onclick="quickRobots('https://books.toscrape.com')">books.toscrape.com</button>
+                            <button class="example-btn" onclick="quickRobots('https://python.org')">python.org</button>
+                            <button class="example-btn" onclick="quickRobots('https://github.com')">github.com</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="concept-panel">
+                    <h4>📖 robots.txt Protocol</h4>
+                    <div class="concept-items">
+                        <div class="concept-item">
+                            <span class="ci-icon">📋</span>
+                            <div><strong>Robots Exclusion Protocol</strong><br>A convention telling crawlers which pages they can/can't access</div>
+                        </div>
+                        <div class="concept-item">
+                            <span class="ci-icon">🐍</span>
+                            <div><strong>RobotFileParser</strong><br><code>urllib.robotparser.RobotFileParser</code> — Python's built-in parser</div>
+                        </div>
+                        <div class="concept-item">
+                            <span class="ci-icon">⏱️</span>
+                            <div><strong>Crawl-Delay</strong><br>Instructs bots how long to wait between requests</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="robotsLoading" class="loading-state hidden">
+                <div class="spinner"></div>
+                <p>Fetching and parsing robots.txt...</p>
+            </div>
+            <div id="robotsError" class="error-card hidden">
+                <span class="error-icon">⚠️</span>
+                <div><strong>Check Failed</strong><p id="robotsErrorMsg"></p></div>
+            </div>
+            <div id="robotsResults" class="results-container hidden">
+                <div id="robotsStatusBanner" class="status-banner"></div>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-card-header"><span>📋</span> robots.txt Status</div>
+                        <div class="result-card-body" id="robotsStatus"></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-card-header"><span>🗺️</span> Sitemaps</div>
+                        <div class="result-card-body" id="robotsSitemaps"></div>
+                    </div>
+                    <div class="result-card result-card-full">
+                        <div class="result-card-header"><span>📄</span> robots.txt Content</div>
+                        <pre class="code-block" id="robotsContent" style="max-height:300px;overflow-y:auto;white-space:pre-wrap;"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCRAPE TAB -->
+        <div class="tab-content hidden" id="scrape-tab">
+            <div class="tool-layout">
+                <div class="tool-panel">
+                    <div class="panel-header">
+                        <h3>🔍 Scrape a Page</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="input-group">
+                            <label for="scrapeURL">Page URL</label>
+                            <div class="input-row">
+                                <input type="text" id="scrapeURL" placeholder="https://books.toscrape.com"
+                                       class="text-input">
+                                <button class="btn btn-primary" onclick="scrapePage()">Scrape</button>
+                            </div>
+                        </div>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="respectRobots" checked>
+                                <span>Respect robots.txt (recommended)</span>
+                            </label>
+                        </div>
+                        <div class="quick-examples">
+                            <span class="examples-label">Try:</span>
+                            <button class="example-btn" onclick="quickScrape('https://books.toscrape.com')">books.toscrape.com</button>
+                            <button class="example-btn" onclick="quickScrape('https://webscraper.io/test-sites/e-commerce/static')">webscraper.io demo</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="concept-panel">
+                    <h4>🍜 BeautifulSoup</h4>
+                    <div class="concept-items">
+                        <div class="concept-item">
+                            <span class="ci-icon">🌳</span>
+                            <div><strong>Parse Tree</strong><br>Converts HTML into a navigable tree of Python objects</div>
+                        </div>
+                        <div class="concept-item">
+                            <span class="ci-icon">🎯</span>
+                            <div><strong>find_all()</strong><br>Searches the tree using tag names, CSS classes, or attributes</div>
+                        </div>
+                        <div class="concept-item">
+                            <span class="ci-icon">📡</span>
+                            <div><strong>socket + ssl</strong><br>DNS resolution and secure HTTPS page fetching</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="scrapeLoading" class="loading-state hidden">
+                <div class="spinner"></div>
+                <p>Checking robots.txt, fetching, and parsing page...</p>
+            </div>
+            <div id="scrapeError" class="error-card hidden">
+                <span class="error-icon">⚠️</span>
+                <div><strong>Scrape Failed</strong><p id="scrapeErrorMsg"></p></div>
+            </div>
+            <div id="scrapeResults" class="results-container hidden">
+                <div id="scrapeStatusBanner" class="status-banner"></div>
+
+                <!-- Summary Cards Row -->
+                <div class="summary-cards-row" id="scrapeStats"></div>
+
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-card-header"><span>🏷️</span> Page Info</div>
+                        <div class="result-card-body" id="scrapePageInfo"></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-card-header"><span>📡</span> Connection Info</div>
+                        <div class="result-card-body" id="scrapeConnInfo"></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-card-header"><span>🏗️</span> Page Structure</div>
+                        <div class="result-card-body" id="scrapeStructure"></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-card-header"><span>📝</span> Text Content Preview</div>
+                        <div class="result-card-body" id="scrapeText"></div>
+                    </div>
+                    <div class="result-card result-card-wide">
+                        <div class="result-card-header"><span>🔗</span> Links Found</div>
+                        <div class="result-card-body" id="scrapeLinks"></div>
+                    </div>
+                    <div class="result-card result-card-wide">
+                        <div class="result-card-header"><span>🏷️</span> Headings</div>
+                        <div class="result-card-body" id="scrapeHeadings"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Python Code -->
+<section class="code-example-section section-pad bg-dark-alt">
+    <div class="container">
+        <div class="section-header">
+            <h2>Python Code</h2>
+        </div>
+        <div class="code-tabs">
+            <button class="code-tab active" data-code="bs4code">BeautifulSoup</button>
+            <button class="code-tab" data-code="robotscode">robots.txt</button>
+            <button class="code-tab" data-code="socketcode">socket DNS</button>
+        </div>
+        <div class="code-block-wrap" id="bs4code">
+<pre class="code-block lang-python"><span class="kw">from</span> bs4 <span class="kw">import</span> BeautifulSoup
+<span class="kw">from</span> urllib.request <span class="kw">import</span> urlopen, Request
+<span class="kw">import</span> ssl
+
+url = <span class="str">"https://books.toscrape.com"</span>
+
+<span class="comment"># Fetch page over HTTPS with a polite User-Agent</span>
+req = Request(url, headers={<span class="str">'User-Agent'</span>: <span class="str">'MyBot/1.0'</span>})
+ctx = ssl.create_default_context()
+<span class="kw">with</span> urlopen(req, context=ctx) <span class="kw">as</span> response:
+    html = response.read().decode(<span class="str">'utf-8'</span>)
+
+<span class="comment"># Parse with BeautifulSoup</span>
+soup = BeautifulSoup(html, <span class="str">'html.parser'</span>)
+
+<span class="comment"># Get page title</span>
+title = soup.find(<span class="str">'title'</span>).get_text()
+
+<span class="comment"># Find all links</span>
+links = [(a.get_text(strip=<span class="bool">True</span>), a[<span class="str">'href'</span>])
+         <span class="kw">for</span> a <span class="kw">in</span> soup.find_all(<span class="str">'a'</span>, href=<span class="bool">True</span>)]
+
+<span class="comment"># Find elements by CSS class</span>
+prices = [p.get_text(strip=<span class="bool">True</span>)
+          <span class="kw">for</span> p <span class="kw">in</span> soup.select(<span class="str">'.price_color'</span>)]
+
+<span class="builtin">print</span>(<span class="str">f"Title: <span class="interp">{title}</span>"</span>)
+<span class="builtin">print</span>(<span class="str">f"Found <span class="interp">{len(links)}</span> links and <span class="interp">{len(prices)}</span> prices"</span>)</pre>
+        </div>
+        <div class="code-block-wrap hidden" id="robotscode">
+<pre class="code-block lang-python"><span class="kw">from</span> urllib.robotparser <span class="kw">import</span> RobotFileParser
+
+<span class="comment"># Initialize the parser</span>
+rp = RobotFileParser()
+rp.set_url(<span class="str">"https://books.toscrape.com/robots.txt"</span>)
+
+<span class="comment"># Fetch and parse the robots.txt file</span>
+rp.read()
+
+<span class="comment"># Check if our bot can fetch a URL</span>
+url_to_check = <span class="str">"https://books.toscrape.com/catalogue/page-1.html"</span>
+can_fetch = rp.can_fetch(<span class="str">"MyBot/1.0"</span>, url_to_check)
+<span class="builtin">print</span>(<span class="str">"Can fetch:"</span>, can_fetch)
+
+<span class="comment"># Get crawl delay (how long to wait between requests)</span>
+delay = rp.crawl_delay(<span class="str">"MyBot/1.0"</span>)
+<span class="builtin">print</span>(<span class="str">"Crawl delay:"</span>, delay, <span class="str">"seconds"</span>)
+
+<span class="comment"># Get sitemaps listed in robots.txt</span>
+sitemaps = rp.site_maps()
+<span class="builtin">print</span>(<span class="str">"Sitemaps:"</span>, sitemaps)</pre>
+        </div>
+        <div class="code-block-wrap hidden" id="socketcode">
+<pre class="code-block lang-python"><span class="kw">import</span> socket
+
+hostname = <span class="str">"books.toscrape.com"</span>
+
+<span class="comment"># Resolve hostname to IP address</span>
+ip = socket.gethostbyname(hostname)
+<span class="builtin">print</span>(<span class="str">f"IP Address: <span class="interp">{ip}</span>"</span>)
+
+<span class="comment"># Get all addresses (IPv4 + IPv6)</span>
+info = socket.getaddrinfo(hostname, <span class="num">443</span>, type=socket.SOCK_STREAM)
+<span class="kw">for</span> result <span class="kw">in</span> info:
+    <span class="builtin">print</span>(<span class="str">"Address:"</span>, result[<span class="num">4</span>][<span class="num">0</span>])
+
+<span class="comment"># Get reverse DNS (hostname from IP)</span>
+<span class="kw">try</span>:
+    reverse = socket.gethostbyaddr(ip)
+    <span class="builtin">print</span>(<span class="str">"Reverse DNS:"</span>, reverse[<span class="num">0</span>])
+<span class="kw">except</span> socket.herror:
+    <span class="builtin">print</span>(<span class="str">"No reverse DNS"</span>)</pre>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.remove('active');
+        document.getElementById(btn.dataset.tab).classList.add('hidden');
+        // Activate target
+        const target = document.getElementById(btn.dataset.tab);
+        target.classList.remove('hidden');
+        target.classList.add('active');
+    });
+});
+
+// Fix tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => {c.classList.add('hidden'); c.classList.remove('active');});
+        btn.classList.add('active');
+        const t = document.getElementById(btn.dataset.tab);
+        t.classList.remove('hidden');
+        t.classList.add('active');
+    });
+});
+
+async function checkRobots() {
+    const url = document.getElementById('robotsURL').value.trim();
+    if (!url) return showRobotsError('Please enter a URL.');
+    setRobotsLoading(true);
+    hideRobotsAll();
+
+    try {
+        const res = await fetch('/api/scraper/check-robots', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({url})
+        });
+        const data = await res.json();
+        setRobotsLoading(false);
+        if (data.error) return showRobotsError(data.error);
+        renderRobotsResults(data);
+    } catch(e) {
+        setRobotsLoading(false);
+        showRobotsError('Network error: ' + e.message);
+    }
+}
+
+function quickRobots(url) {
+    document.getElementById('robotsURL').value = url;
+    checkRobots();
+}
+
+function renderRobotsResults(data) {
+    const banner = document.getElementById('robotsStatusBanner');
+    if (data.can_fetch) {
+        banner.className = 'status-banner status-success';
+        banner.innerHTML = `✅ Scraping <strong>allowed</strong> by robots.txt · User-agent: ${data.user_agent}`;
+    } else {
+        banner.className = 'status-banner status-error';
+        banner.innerHTML = `🚫 Scraping <strong>blocked</strong> by robots.txt · User-agent: ${data.user_agent}`;
+    }
+
+    document.getElementById('robotsStatus').innerHTML = makeKVTable([
+        ['robots.txt exists', data.robots_exists ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-yellow">No</span>'],
+        ['robots.txt URL', `<a href="${data.robots_url}" target="_blank" class="link">${data.robots_url}</a>`],
+        ['Can Fetch URL', data.can_fetch ? '<span class="badge badge-green">Allowed</span>' : '<span class="badge badge-red">Blocked</span>'],
+        ['Crawl Delay', data.crawl_delay ? `${data.crawl_delay}s` : 'Not specified']
+    ]);
+
+    const sitemaps = data.sitemaps || [];
+    document.getElementById('robotsSitemaps').innerHTML = sitemaps.length
+        ? sitemaps.map(s => `<div><a href="${s}" target="_blank" class="link">${s}</a></div>`).join('')
+        : '<em>No sitemaps listed in robots.txt</em>';
+
+    document.getElementById('robotsContent').textContent = data.robots_content || 'No content';
+    document.getElementById('robotsResults').classList.remove('hidden');
+}
+
+async function scrapePage() {
+    const url = document.getElementById('scrapeURL').value.trim();
+    const respectRobots = document.getElementById('respectRobots').checked;
+    if (!url) return showScrapeError('Please enter a URL.');
+
+    setScrapeLoading(true);
+    hideScrapeAll();
+
+    try {
+        const res = await fetch('/api/scraper/scrape', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({url, respect_robots: respectRobots})
+        });
+        const data = await res.json();
+        setScrapeLoading(false);
+        if (data.error) return showScrapeError(data.error);
+        renderScrapeResults(data);
+    } catch(e) {
+        setScrapeLoading(false);
+        showScrapeError('Network error: ' + e.message);
+    }
+}
+
+function quickScrape(url) {
+    document.getElementById('scrapeURL').value = url;
+    scrapePage();
+}
+
+function renderScrapeResults(data) {
+    const parsed = data.parsed_data || {};
+
+    const banner = document.getElementById('scrapeStatusBanner');
+    banner.className = 'status-banner status-success';
+    banner.innerHTML = `✅ Successfully scraped <strong>${parsed.title || data.url}</strong> · ${parsed.text_content?.word_count || 0} words · HTTP ${data.status_code}`;
+
+    // Stats row
+    document.getElementById('scrapeStats').innerHTML = `
+        <div class="summary-card"><span class="sc-num">${parsed.links?.total || 0}</span><span class="sc-label">Links</span></div>
+        <div class="summary-card"><span class="sc-num">${parsed.images?.total || 0}</span><span class="sc-label">Images</span></div>
+        <div class="summary-card"><span class="sc-num">${parsed.forms?.total || 0}</span><span class="sc-label">Forms</span></div>
+        <div class="summary-card"><span class="sc-num">${parsed.scripts?.total || 0}</span><span class="sc-label">Scripts</span></div>
+        <div class="summary-card"><span class="sc-num">${parsed.text_content?.word_count || 0}</span><span class="sc-label">Words</span></div>
+    `;
+
+    document.getElementById('scrapePageInfo').innerHTML = makeKVTable([
+        ['Title', parsed.title],
+        ['Description', parsed.meta_description],
+        ['External Links', parsed.links?.external],
+        ['Internal Links', parsed.links?.internal]
+    ]);
+
+    document.getElementById('scrapeConnInfo').innerHTML = makeKVTable([
+        ['IP Address', data.ip_address],
+        ['Status Code', `<span class="badge badge-green">${data.status_code}</span>`],
+        ['Content Length', data.content_length ? `${(data.content_length/1024).toFixed(1)} KB` : 'N/A'],
+        ['Respect Robots', data.robots_check ? (data.robots_check.can_fetch ? '✅ Allowed' : '🚫 Blocked') : 'Skipped']
+    ]);
+
+    const struct = parsed.structure || {};
+    document.getElementById('scrapeStructure').innerHTML = makeKVTable([
+        ['&lt;div&gt;', struct.divs],
+        ['&lt;p&gt;', struct.paragraphs],
+        ['&lt;span&gt;', struct.spans],
+        ['&lt;section&gt;', struct.sections],
+        ['&lt;article&gt;', struct.articles],
+        ['Tables', struct.tables],
+        ['Lists', struct.lists]
+    ]);
+
+    const textData = parsed.text_content || {};
+    document.getElementById('scrapeText').innerHTML = `
+        <div class="text-stats">${textData.word_count || 0} words · ${textData.character_count || 0} characters</div>
+        <p class="text-preview">${textData.preview || 'No text content'}</p>`;
+
+    // Links table
+    const links = (parsed.links?.links || []).slice(0, 15);
+    document.getElementById('scrapeLinks').innerHTML = links.length ? `
+        <table class="data-table">
+            <thead><tr><th>Text</th><th>URL</th><th>Type</th></tr></thead>
+            <tbody>${links.map(l => `
+                <tr>
+                    <td>${l.text || '<em>no text</em>'}</td>
+                    <td><a href="${l.absolute_url}" target="_blank" class="link truncate">${l.href}</a></td>
+                    <td><span class="badge ${l.is_external ? 'badge-blue' : 'badge-green'}">${l.is_external ? 'External' : 'Internal'}</span></td>
+                </tr>`).join('')}
+            </tbody>
+        </table>` : '<em>No links found</em>';
+
+    // Headings
+    const h = parsed.headings || {};
+    let headingsHTML = '';
+    for (let i = 1; i <= 6; i++) {
+        const hs = h[`h${i}`] || [];
+        if (hs.length) headingsHTML += `<div class="heading-group"><span class="heading-tag">H${i}</span><div class="heading-list">${hs.map(t => `<div class="heading-item">${t}</div>`).join('')}</div></div>`;
+    }
+    document.getElementById('scrapeHeadings').innerHTML = headingsHTML || '<em>No headings found</em>';
+
+    document.getElementById('scrapeResults').classList.remove('hidden');
+}
+
+function makeKVTable(rows) {
+    return `<table class="kv-table">${rows.map(([k,v]) =>
+        `<tr><td class="kv-key">${k}</td><td class="kv-val">${v ?? '<em>N/A</em>'}</td></tr>`
+    ).join('')}</table>`;
+}
+
+function setRobotsLoading(s) { document.getElementById('robotsLoading').classList.toggle('hidden', !s); }
+function showRobotsError(m) { document.getElementById('robotsErrorMsg').textContent = m; document.getElementById('robotsError').classList.remove('hidden'); }
+function hideRobotsAll() { ['robotsError','robotsResults'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+function setScrapeLoading(s) { document.getElementById('scrapeLoading').classList.toggle('hidden', !s); }
+function showScrapeError(m) { document.getElementById('scrapeErrorMsg').textContent = m; document.getElementById('scrapeError').classList.remove('hidden'); }
+function hideScrapeAll() { ['scrapeError','scrapeResults'].forEach(id => document.getElementById(id).classList.add('hidden')); }
+
+// Code tabs
+document.querySelectorAll('.code-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.code-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.code-block-wrap').forEach(c => c.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.code).classList.remove('hidden');
+    });
+});
+</script>
+{% endblock %}

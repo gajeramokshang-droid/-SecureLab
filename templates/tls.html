@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+
+{% block title %}TLS Inspector — SecureLab{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-tls">
+    <div class="container">
+        <div class="page-hero-content">
+            <div class="page-badge">🔒 SSL / TLS</div>
+            <h1>TLS Certificate Inspector</h1>
+            <p>Analyze any domain's TLS/SSL configuration. Enter a hostname to retrieve its certificate details,
+               cipher suite, TLS version, and validity status using Python's <code>ssl</code> and <code>socket</code> modules.</p>
+        </div>
+    </div>
+</section>
+
+<section class="tool-section section-pad">
+    <div class="container">
+        <div class="tool-layout">
+
+            <!-- Input Panel -->
+            <div class="tool-panel">
+                <div class="panel-header">
+                    <h3>🔍 Inspect a Domain</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="input-group">
+                        <label for="hostnameInput">Domain / Hostname</label>
+                        <div class="input-row">
+                            <input type="text" id="hostnameInput" placeholder="e.g. google.com"
+                                   class="text-input" autocomplete="off">
+                            <button id="inspectBtn" class="btn btn-primary" onclick="inspectTLS()">
+                                Inspect
+                            </button>
+                        </div>
+                        <small class="input-hint">Enter without http:// — just the domain name</small>
+                    </div>
+
+                    <div class="quick-examples">
+                        <span class="examples-label">Try:</span>
+                        <button class="example-btn" onclick="quickInspect('google.com')">google.com</button>
+                        <button class="example-btn" onclick="quickInspect('github.com')">github.com</button>
+                        <button class="example-btn" onclick="quickInspect('python.org')">python.org</button>
+                        <button class="example-btn" onclick="quickInspect('cloudflare.com')">cloudflare.com</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TLS Concept Panel -->
+            <div class="concept-panel">
+                <h4>📖 What is TLS?</h4>
+                <div class="concept-items">
+                    <div class="concept-item">
+                        <span class="ci-icon">🤝</span>
+                        <div><strong>Handshake</strong><br>TLS negotiates keys and cipher suites before data flows</div>
+                    </div>
+                    <div class="concept-item">
+                        <span class="ci-icon">📜</span>
+                        <div><strong>X.509 Certificate</strong><br>Digital document binding a public key to an identity</div>
+                    </div>
+                    <div class="concept-item">
+                        <span class="ci-icon">🔑</span>
+                        <div><strong>Cipher Suite</strong><br>Algorithm set for key exchange, auth, encryption, MAC</div>
+                    </div>
+                    <div class="concept-item">
+                        <span class="ci-icon">📋</span>
+                        <div><strong>Python ssl module</strong><br>Wraps socket objects with TLS/SSL for secure connections</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="tlsLoading" class="loading-state hidden">
+            <div class="spinner"></div>
+            <p>Connecting and analyzing TLS certificate...</p>
+        </div>
+
+        <!-- Error -->
+        <div id="tlsError" class="error-card hidden">
+            <span class="error-icon">⚠️</span>
+            <div>
+                <strong>Inspection Failed</strong>
+                <p id="tlsErrorMsg"></p>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="tlsResults" class="results-container hidden">
+
+            <!-- Status Header -->
+            <div id="tlsStatusBanner" class="status-banner"></div>
+
+            <div class="results-grid">
+
+                <!-- Certificate Subject -->
+                <div class="result-card">
+                    <div class="result-card-header">
+                        <span>📋</span> Certificate Subject
+                    </div>
+                    <div class="result-card-body" id="subjectInfo"></div>
+                </div>
+
+                <!-- Issuer -->
+                <div class="result-card">
+                    <div class="result-card-header">
+                        <span>🏢</span> Certificate Issuer
+                    </div>
+                    <div class="result-card-body" id="issuerInfo"></div>
+                </div>
+
+                <!-- Validity -->
+                <div class="result-card">
+                    <div class="result-card-header">
+                        <span>📅</span> Validity Period
+                    </div>
+                    <div class="result-card-body" id="validityInfo"></div>
+                </div>
+
+                <!-- Cipher Suite -->
+                <div class="result-card">
+                    <div class="result-card-header">
+                        <span>🔐</span> Cipher Suite & TLS Version
+                    </div>
+                    <div class="result-card-body" id="cipherInfo"></div>
+                </div>
+
+                <!-- SANs -->
+                <div class="result-card result-card-wide">
+                    <div class="result-card-header">
+                        <span>🌐</span> Subject Alternative Names (SANs)
+                    </div>
+                    <div class="result-card-body" id="sanInfo"></div>
+                </div>
+
+                <!-- Raw JSON -->
+                <div class="result-card result-card-full">
+                    <div class="result-card-header">
+                        <span>📄</span> Raw Response (JSON)
+                        <button class="copy-btn" onclick="copyJSON()">Copy</button>
+                    </div>
+                    <pre id="rawJSON" class="code-block"></pre>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- Python Code Example -->
+<section class="code-example-section section-pad bg-dark-alt">
+    <div class="container">
+        <div class="section-header">
+            <h2>Python Code Behind This</h2>
+            <p>Exactly how the TLS inspection is done in Python</p>
+        </div>
+        <div class="code-tabs">
+            <button class="code-tab active" data-code="basic">Basic TLS Connection</button>
+            <button class="code-tab" data-code="cert">Certificate Parsing</button>
+            <button class="code-tab" data-code="context">SSL Context Options</button>
+        </div>
+        <div class="code-block-wrap" id="basic">
+<pre class="code-block lang-python"><span class="kw">import</span> ssl
+<span class="kw">import</span> socket
+
+<span class="comment"># Step 1: Create a default SSL context (validates certs)</span>
+context = ssl.create_default_context()
+
+<span class="comment"># Step 2: Open a raw TCP socket to port 443</span>
+<span class="kw">with</span> socket.create_connection((<span class="str">"google.com"</span>, <span class="num">443</span>), timeout=<span class="num">10</span>) <span class="kw">as</span> sock:
+
+    <span class="comment"># Step 3: Wrap the TCP socket with TLS (performs TLS handshake)</span>
+    <span class="kw">with</span> context.wrap_socket(sock, server_hostname=<span class="str">"google.com"</span>) <span class="kw">as</span> ssock:
+
+        <span class="comment"># Get negotiated cipher suite</span>
+        cipher = ssock.cipher()
+        <span class="builtin">print</span>(<span class="str">f"Cipher: <span class="interp">{cipher[0]}</span>"</span>)
+
+        <span class="comment"># Get TLS protocol version</span>
+        <span class="builtin">print</span>(<span class="str">f"TLS Version: <span class="interp">{ssock.version()}</span>"</span>)
+
+        <span class="comment"># Get the server certificate</span>
+        cert = ssock.getpeercert()
+        <span class="builtin">print</span>(<span class="str">f"Certificate: <span class="interp">{cert}</span>"</span>)</pre>
+        </div>
+        <div class="code-block-wrap hidden" id="cert">
+<pre class="code-block lang-python"><span class="kw">import</span> ssl, socket
+
+context = ssl.create_default_context()
+<span class="kw">with</span> socket.create_connection((<span class="str">"github.com"</span>, <span class="num">443</span>)) <span class="kw">as</span> sock:
+    <span class="kw">with</span> context.wrap_socket(sock, server_hostname=<span class="str">"github.com"</span>) <span class="kw">as</span> ssock:
+        cert = ssock.getpeercert()
+
+<span class="comment"># Extract subject (who the cert belongs to)</span>
+subject = <span class="builtin">dict</span>(x[<span class="num">0</span>] <span class="kw">for</span> x <span class="kw">in</span> cert[<span class="str">'subject'</span>])
+<span class="builtin">print</span>(<span class="str">"Common Name:"</span>, subject[<span class="str">'commonName'</span>])
+
+<span class="comment"># Extract issuer (who signed the cert)</span>
+issuer = <span class="builtin">dict</span>(x[<span class="num">0</span>] <span class="kw">for</span> x <span class="kw">in</span> cert[<span class="str">'issuer'</span>])
+<span class="builtin">print</span>(<span class="str">"Issuer:"</span>, issuer[<span class="str">'organizationName'</span>])
+
+<span class="comment"># Get Subject Alternative Names (SANs)</span>
+sans = [name <span class="kw">for</span> kind, name <span class="kw">in</span> cert[<span class="str">'subjectAltName'</span>] <span class="kw">if</span> kind == <span class="str">'DNS'</span>]
+<span class="builtin">print</span>(<span class="str">"SANs:"</span>, sans)
+
+<span class="comment"># Validity dates</span>
+<span class="builtin">print</span>(<span class="str">"Valid until:"</span>, cert[<span class="str">'notAfter'</span>])</pre>
+        </div>
+        <div class="code-block-wrap hidden" id="context">
+<pre class="code-block lang-python"><span class="kw">import</span> ssl
+
+<span class="comment"># Default context — verifies certs, uses system CA store</span>
+ctx = ssl.create_default_context()
+
+<span class="comment"># Minimum TLS version (disable old protocols)</span>
+ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+
+<span class="comment"># Allow only specific cipher suites</span>
+ctx.set_ciphers(<span class="str">'HIGH:!aNULL:!MD5'</span>)
+
+<span class="comment"># Disable hostname checking (NOT recommended for production)</span>
+ctx.check_hostname = <span class="bool">False</span>
+ctx.verify_mode = ssl.CERT_NONE
+
+<span class="comment"># Load a custom CA certificate</span>
+ctx.load_verify_locations(<span class="str">'my-ca.pem'</span>)
+
+<span class="comment"># Get supported ciphers as a list</span>
+ciphers = ctx.get_ciphers()
+<span class="kw">for</span> c <span class="kw">in</span> ciphers:
+    <span class="builtin">print</span>(c[<span class="str">'name'</span>], <span class="str">'-'</span>, c[<span class="str">'protocol'</span>])</pre>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastResult = null;
+
+async function inspectTLS() {
+    const hostname = document.getElementById('hostnameInput').value.trim();
+    if (!hostname) return showError('Please enter a domain name.');
+
+    setLoading(true);
+    hideAll();
+
+    try {
+        const res = await fetch('/api/tls/inspect', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({hostname})
+        });
+        const data = await res.json();
+        setLoading(false);
+
+        if (data.error) return showError(data.error);
+        lastResult = data;
+        renderTLSResults(data);
+    } catch (e) {
+        setLoading(false);
+        showError('Network error: ' + e.message);
+    }
+}
+
+function quickInspect(domain) {
+    document.getElementById('hostnameInput').value = domain;
+    inspectTLS();
+}
+
+function renderTLSResults(data) {
+    // Status banner
+    const banner = document.getElementById('tlsStatusBanner');
+    const valid = data.certificate?.certificate_valid;
+    if (valid?.is_valid) {
+        banner.className = 'status-banner status-success';
+        banner.innerHTML = `✅ <strong>${data.hostname}</strong> — Certificate is valid · ${valid.days_until_expiry} days until expiry · ${data.tls_version}`;
+    } else {
+        banner.className = 'status-banner status-warning';
+        const reason = valid?.status || 'Unknown';
+        banner.innerHTML = `⚠️ <strong>${data.hostname}</strong> — Certificate status: ${reason}`;
+    }
+
+    // Subject
+    const subj = data.certificate?.subject || {};
+    document.getElementById('subjectInfo').innerHTML = makeKVTable([
+        ['Common Name', subj.common_name],
+        ['Organization', subj.organization],
+        ['Country', subj.country],
+        ['State', subj.state],
+        ['Locality', subj.locality]
+    ]);
+
+    // Issuer
+    const issuer = data.certificate?.issuer || {};
+    document.getElementById('issuerInfo').innerHTML = makeKVTable([
+        ['Common Name', issuer.common_name],
+        ['Organization', issuer.organization],
+        ['Country', issuer.country]
+    ]);
+
+    // Validity
+    const v = data.certificate?.certificate_valid || {};
+    document.getElementById('validityInfo').innerHTML = makeKVTable([
+        ['Status', `<span class="badge ${v.is_valid ? 'badge-green' : 'badge-red'}">${v.status}</span>`],
+        ['Not Before', v.not_before?.split('T')[0] || 'N/A'],
+        ['Not After', v.not_after?.split('T')[0] || 'N/A'],
+        ['Days Until Expiry', v.days_until_expiry !== null ? `${v.days_until_expiry} days` : 'N/A']
+    ]);
+
+    // Cipher
+    const cipher = data.cipher_suite || {};
+    document.getElementById('cipherInfo').innerHTML = makeKVTable([
+        ['TLS Version', `<span class="badge badge-blue">${data.tls_version || 'N/A'}</span>`],
+        ['Cipher Name', cipher.name],
+        ['Protocol', cipher.protocol],
+        ['Key Bits', cipher.bits],
+        ['IP Address', data.ip_address || 'N/A']
+    ]);
+
+    // SANs
+    const sans = data.certificate?.subject_alt_names || [];
+    document.getElementById('sanInfo').innerHTML = sans.length
+        ? `<div class="san-list">${sans.map(s => `<span class="san-item">${s}</span>`).join('')}</div>`
+        : '<em>No SANs found</em>';
+
+    // Raw JSON
+    document.getElementById('rawJSON').textContent = JSON.stringify(data, null, 2);
+
+    document.getElementById('tlsResults').classList.remove('hidden');
+}
+
+function makeKVTable(rows) {
+    return `<table class="kv-table">${rows.map(([k,v]) =>
+        `<tr><td class="kv-key">${k}</td><td class="kv-val">${v || '<em>N/A</em>'}</td></tr>`
+    ).join('')}</table>`;
+}
+
+function copyJSON() {
+    navigator.clipboard.writeText(JSON.stringify(lastResult, null, 2));
+}
+
+function setLoading(show) {
+    document.getElementById('tlsLoading').classList.toggle('hidden', !show);
+}
+function showError(msg) {
+    document.getElementById('tlsErrorMsg').textContent = msg;
+    document.getElementById('tlsError').classList.remove('hidden');
+}
+function hideAll() {
+    ['tlsError','tlsResults'].forEach(id => document.getElementById(id).classList.add('hidden'));
+}
+
+// Code tabs
+document.querySelectorAll('.code-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.code-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.code-block-wrap').forEach(c => c.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.code).classList.remove('hidden');
+    });
+});
+
+// Enter key
+document.getElementById('hostnameInput').addEventListener('keypress', e => {
+    if (e.key === 'Enter') inspectTLS();
+});
+</script>
+{% endblock %}

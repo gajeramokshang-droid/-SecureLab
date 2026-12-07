@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% block title %}About — SecureLab{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-about">
+    <div class="container">
+        <div class="page-hero-content">
+            <div class="page-badge">📚 Learn</div>
+            <h1>Concepts & Documentation</h1>
+            <p>A complete reference for every technology used in this project — TLS, JA3,
+               BeautifulSoup, socket, and robotparser explained from first principles.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Nav -->
+<section class="about-nav section-pad-sm">
+    <div class="container">
+        <div class="about-nav-pills">
+            <a href="#tls" class="nav-pill">🔒 TLS/SSL</a>
+            <a href="#ja3" class="nav-pill">🔑 JA3</a>
+            <a href="#socket" class="nav-pill">🌐 socket</a>
+            <a href="#beautifulsoup" class="nav-pill">🍜 BeautifulSoup</a>
+            <a href="#robots" class="nav-pill">🤖 robots.txt</a>
+            <a href="#stack" class="nav-pill">🛠️ Tech Stack</a>
+        </div>
+    </div>
+</section>
+
+<!-- TLS Section -->
+<section id="tls" class="concept-section section-pad">
+    <div class="container">
+        <div class="concept-section-header concept-tls">
+            <div class="cs-icon">🔒</div>
+            <div>
+                <div class="cs-label">Protocol</div>
+                <h2>TLS / SSL</h2>
+                <p>Transport Layer Security — the cryptographic protocol securing the web</p>
+            </div>
+        </div>
+        <div class="concept-body">
+            <div class="concept-two-col">
+                <div>
+                    <h3>What is TLS?</h3>
+                    <p>TLS (Transport Layer Security) is the successor to SSL (Secure Sockets Layer). It provides
+                       three core security properties for data in transit:</p>
+                    <div class="property-cards">
+                        <div class="prop-card">
+                            <span class="prop-icon">🔐</span>
+                            <strong>Confidentiality</strong>
+                            <p>Data is encrypted so only the intended recipient can read it</p>
+                        </div>
+                        <div class="prop-card">
+                            <span class="prop-icon">✅</span>
+                            <strong>Authentication</strong>
+                            <p>Certificates verify you're talking to who you think you are</p>
+                        </div>
+                        <div class="prop-card">
+                            <span class="prop-icon">🛡️</span>
+                            <strong>Integrity</strong>
+                            <p>MACs ensure data hasn't been tampered with in transit</p>
+                        </div>
+                    </div>
+
+                    <h3>TLS Handshake (TLS 1.3)</h3>
+                    <div class="handshake-flow">
+                        <div class="hf-step"><span class="hf-num">1</span> Client → Server: <strong>Client Hello</strong> (supported ciphers, TLS version, random)</div>
+                        <div class="hf-step"><span class="hf-num">2</span> Server → Client: <strong>Server Hello</strong> (chosen cipher, certificate, key share)</div>
+                        <div class="hf-step"><span class="hf-num">3</span> Client: <strong>Verifies certificate</strong> against trusted CA store</div>
+                        <div class="hf-step"><span class="hf-num">4</span> Both: <strong>Derive session keys</strong> using ECDH key exchange</div>
+                        <div class="hf-step"><span class="hf-num">5</span> Client → Server: <strong>Finished</strong> — encrypted communication begins</div>
+                    </div>
+                </div>
+                <div>
+                    <h3>TLS Versions</h3>
+                    <table class="about-table">
+                        <thead><tr><th>Version</th><th>Year</th><th>Status</th></tr></thead>
+                        <tbody>
+                            <tr><td>SSL 2.0</td><td>1995</td><td><span class="badge badge-red">Broken</span></td></tr>
+                            <tr><td>SSL 3.0</td><td>1996</td><td><span class="badge badge-red">Broken</span></td></tr>
+                            <tr><td>TLS 1.0</td><td>1999</td><td><span class="badge badge-red">Deprecated</span></td></tr>
+                            <tr><td>TLS 1.1</td><td>2006</td><td><span class="badge badge-red">Deprecated</span></td></tr>
+                            <tr><td>TLS 1.2</td><td>2008</td><td><span class="badge badge-yellow">Supported</span></td></tr>
+                            <tr><td>TLS 1.3</td><td>2018</td><td><span class="badge badge-green">Recommended</span></td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Python ssl Module</h3>
+                    <div class="about-code">
+<pre class="code-block lang-python"><span class="kw">import</span> ssl, socket
+
+<span class="comment"># Create a secure context</span>
+ctx = ssl.create_default_context()
+ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+
+<span class="comment"># Connect and inspect</span>
+<span class="kw">with</span> socket.create_connection((<span class="str">"example.com"</span>, <span class="num">443</span>)) <span class="kw">as</span> s:
+    <span class="kw">with</span> ctx.wrap_socket(s, server_hostname=<span class="str">"example.com"</span>) <span class="kw">as</span> ss:
+        cert = ss.getpeercert()
+        cipher = ss.cipher()
+        version = ss.version()</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- JA3 Section -->
+<section id="ja3" class="concept-section section-pad bg-dark-alt">
+    <div class="container">
+        <div class="concept-section-header concept-ja3">
+            <div class="cs-icon">🔑</div>
+            <div>
+                <div class="cs-label">Fingerprinting</div>
+                <h2>JA3 Fingerprinting</h2>
+                <p>Client-side TLS fingerprinting for security analysis and threat detection</p>
+            </div>
+        </div>
+        <div class="concept-body">
+            <div class="concept-two-col">
+                <div>
+                    <h3>The JA3 Algorithm</h3>
+                    <p>JA3 creates an MD5 hash from five fields in the TLS Client Hello:</p>
+                    <div class="algo-steps">
+                        <div class="algo-step">
+                            <div class="as-field">SSLVersion</div>
+                            <div class="as-desc">Decimal of the TLS version byte (771 = TLS 1.2)</div>
+                        </div>
+                        <div class="algo-sep">+</div>
+                        <div class="algo-step">
+                            <div class="as-field">Ciphers</div>
+                            <div class="as-desc">Dash-joined decimal values of cipher suite codes</div>
+                        </div>
+                        <div class="algo-sep">+</div>
+                        <div class="algo-step">
+                            <div class="as-field">Extensions</div>
+                            <div class="as-desc">Dash-joined decimal values of TLS extension types</div>
+                        </div>
+                        <div class="algo-sep">+</div>
+                        <div class="algo-step">
+                            <div class="as-field">EllipticCurves</div>
+                            <div class="as-desc">Dash-joined named curve codes (from supported_groups)</div>
+                        </div>
+                        <div class="algo-sep">+</div>
+                        <div class="algo-step">
+                            <div class="as-field">ECPointFormats</div>
+                            <div class="as-desc">Dash-joined EC point format values</div>
+                        </div>
+                        <div class="algo-sep">→ MD5 →</div>
+                        <div class="algo-step algo-result">
+                            <div class="as-field">32-char hex hash</div>
+                            <div class="as-desc">e.g. e7d705a3286e19ea42f587b344ee6865</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3>Real-World Usage</h3>
+                    <div class="use-case-cards">
+                        <div class="uc-card">
+                            <span>🛡️</span>
+                            <div>
+                                <strong>IDS/IPS Systems</strong>
+                                <p>Intrusion detection systems flag known-bad JA3 hashes on network traffic</p>
+                            </div>
+                        </div>
+                        <div class="uc-card">
+                            <span>🤖</span>
+                            <div>
+                                <strong>Bot Detection</strong>
+                                <p>Websites detect automated clients because Python's ssl module has a distinct JA3 vs Chrome's</p>
+                            </div>
+                        </div>
+                        <div class="uc-card">
+                            <span>🦠</span>
+                            <div>
+                                <strong>Malware Analysis</strong>
+                                <p>C2 malware frameworks often share identical JA3 hashes across campaigns</p>
+                            </div>
+                        </div>
+                        <div class="uc-card">
+                            <span>📊</span>
+                            <div>
+                                <strong>Threat Intel</strong>
+                                <p>JA3 hashes are shared in formats like STIX/TAXII for community defense</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-box info-box-sm">
+                        <strong>JA3S</strong> — The server-side variant captures the Server Hello fields to fingerprint
+                        server TLS implementations, complementing client-side JA3.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Socket Section -->
+<section id="socket" class="concept-section section-pad">
+    <div class="container">
+        <div class="concept-section-header concept-socket">
+            <div class="cs-icon">🌐</div>
+            <div>
+                <div class="cs-label">Network</div>
+                <h2>Python socket Module</h2>
+                <p>Low-level network interface — the foundation beneath every HTTP and TLS connection</p>
+            </div>
+        </div>
+        <div class="concept-body">
+            <div class="concept-two-col">
+                <div>
+                    <h3>What Sockets Do</h3>
+                    <p>A socket is an endpoint for two-way communication between processes over a network.
+                       Python's <code>socket</code> module exposes the OS network stack, letting you:</p>
+                    <ul class="about-list">
+                        <li>Resolve DNS names to IP addresses</li>
+                        <li>Open TCP or UDP connections to any host/port</li>
+                        <li>Send and receive raw bytes</li>
+                        <li>Build higher-level protocols like HTTP on top</li>
+                    </ul>
+
+                    <h3>Key Functions</h3>
+                    <table class="about-table">
+                        <thead><tr><th>Function</th><th>Purpose</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>gethostbyname()</code></td><td>DNS lookup → IPv4 address</td></tr>
+                            <tr><td><code>getaddrinfo()</code></td><td>Full DNS with IPv4/IPv6 and service info</td></tr>
+                            <tr><td><code>create_connection()</code></td><td>Open TCP socket in one call</td></tr>
+                            <tr><td><code>gethostbyaddr()</code></td><td>Reverse DNS lookup</td></tr>
+                            <tr><td><code>getfqdn()</code></td><td>Get fully qualified domain name</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <div class="about-code">
+<pre class="code-block lang-python"><span class="kw">import</span> socket
+
+<span class="comment"># DNS resolution</span>
+ip = socket.gethostbyname(<span class="str">"google.com"</span>)
+<span class="builtin">print</span>(ip)  <span class="comment"># 142.250.X.X</span>
+
+<span class="comment"># Full address info</span>
+results = socket.getaddrinfo(
+    <span class="str">"google.com"</span>, <span class="num">443</span>,
+    type=socket.SOCK_STREAM
+)
+<span class="kw">for</span> r <span class="kw">in</span> results:
+    family, type_, proto, canon, addr = r
+    <span class="builtin">print</span>(addr)  <span class="comment"># (ip, port)</span>
+
+<span class="comment"># Open a TCP connection (used by ssl module)</span>
+<span class="kw">with</span> socket.create_connection((<span class="str">"google.com"</span>, <span class="num">443</span>)) <span class="kw">as</span> sock:
+    <span class="builtin">print</span>(<span class="str">"Connected!"</span>)
+    <span class="comment"># Pass sock to ssl.wrap_socket() for TLS</span></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- BeautifulSoup Section -->
+<section id="beautifulsoup" class="concept-section section-pad bg-dark-alt">
+    <div class="container">
+        <div class="concept-section-header concept-bs4">
+            <div class="cs-icon">🍜</div>
+            <div>
+                <div class="cs-label">HTML Parsing</div>
+                <h2>BeautifulSoup4</h2>
+                <p>Python's most popular HTML/XML parsing library for web scraping</p>
+            </div>
+        </div>
+        <div class="concept-body">
+            <div class="concept-two-col">
+                <div>
+                    <h3>How BeautifulSoup Works</h3>
+                    <p>BeautifulSoup converts raw HTML text into a tree of Python objects.
+                       Each HTML element becomes a <code>Tag</code> object with attributes and children
+                       you can navigate and search.</p>
+
+                    <h3>Parsers</h3>
+                    <table class="about-table">
+                        <thead><tr><th>Parser</th><th>Speed</th><th>Notes</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>html.parser</code></td><td>Medium</td><td>Built-in, no install needed</td></tr>
+                            <tr><td><code>lxml</code></td><td>Fast</td><td>Requires lxml install</td></tr>
+                            <tr><td><code>html5lib</code></td><td>Slow</td><td>Most lenient, full HTML5</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Key Methods</h3>
+                    <table class="about-table">
+                        <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>find(tag)</code></td><td>Find first matching element</td></tr>
+                            <tr><td><code>find_all(tag)</code></td><td>Find all matching elements</td></tr>
+                            <tr><td><code>select(css)</code></td><td>Find by CSS selector</td></tr>
+                            <tr><td><code>get_text()</code></td><td>Extract all text from an element</td></tr>
+                            <tr><td><code>get(attr)</code></td><td>Get an attribute value</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <div class="about-code">
+<pre class="code-block lang-python"><span class="kw">from</span> bs4 <span class="kw">import</span> BeautifulSoup
+
+html = <span class="str">"""
+&lt;html&gt;
+  &lt;h1 class="title"&gt;Hello World&lt;/h1&gt;
+  &lt;a href="/page1"&gt;Link 1&lt;/a&gt;
+  &lt;p id="content"&gt;Some &lt;b&gt;text&lt;/b&gt;&lt;/p&gt;
+&lt;/html&gt;
+"""</span>
+
+soup = BeautifulSoup(html, <span class="str">'html.parser'</span>)
+
+<span class="comment"># Find by tag name</span>
+h1 = soup.find(<span class="str">'h1'</span>)
+<span class="builtin">print</span>(h1.get_text())          <span class="comment"># "Hello World"</span>
+
+<span class="comment"># CSS selector</span>
+title = soup.select_one(<span class="str">'.title'</span>)
+<span class="builtin">print</span>(title[<span class="str">'class'</span>])        <span class="comment"># ['title']</span>
+
+<span class="comment"># Find all links</span>
+<span class="kw">for</span> a <span class="kw">in</span> soup.find_all(<span class="str">'a'</span>):
+    <span class="builtin">print</span>(a[<span class="str">'href'</span>], a.get_text())
+
+<span class="comment"># Get element by ID</span>
+content = soup.find(id=<span class="str">'content'</span>)
+<span class="builtin">print</span>(content.get_text())    <span class="comment"># "Some text"</span></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Robots.txt Section -->
+<section id="robots" class="concept-section section-pad">
+    <div class="container">
+        <div class="concept-section-header concept-robots">
+            <div class="cs-icon">🤖</div>
+            <div>
+                <div class="cs-label">Ethics & Protocol</div>
+                <h2>robots.txt</h2>
+                <p>The Robots Exclusion Protocol — how websites communicate crawl policies</p>
+            </div>
+        </div>
+        <div class="concept-body">
+            <div class="concept-two-col">
+                <div>
+                    <h3>What is robots.txt?</h3>
+                    <p>A plain-text file at the root of a website (<code>/robots.txt</code>) that tells
+                       web crawlers which pages they should and shouldn't access. It's not enforced
+                       technically — only well-behaved bots respect it.</p>
+
+                    <h3>File Format</h3>
+                    <div class="about-code">
+<pre class="code-block"><span class="comment"># Allow all bots everywhere</span>
+User-agent: *
+Disallow:
+
+<span class="comment"># Block a specific bot from admin pages</span>
+User-agent: BadBot
+Disallow: /admin/
+Disallow: /private/
+
+<span class="comment"># Set a crawl delay (seconds)</span>
+User-agent: *
+Crawl-delay: 10
+
+<span class="comment"># Declare sitemap locations</span>
+Sitemap: https://example.com/sitemap.xml</pre>
+                    </div>
+
+                    <h3>Directives</h3>
+                    <table class="about-table">
+                        <thead><tr><th>Directive</th><th>Meaning</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>User-agent</code></td><td>Which bot(s) the following rules apply to (* = all)</td></tr>
+                            <tr><td><code>Disallow</code></td><td>Path prefix the bot must not access</td></tr>
+                            <tr><td><code>Allow</code></td><td>Path explicitly allowed (overrides Disallow)</td></tr>
+                            <tr><td><code>Crawl-delay</code></td><td>Minimum seconds between requests</td></tr>
+                            <tr><td><code>Sitemap</code></td><td>URL of the XML sitemap</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <h3>Python RobotFileParser</h3>
+                    <div class="about-code">
+<pre class="code-block lang-python"><span class="kw">from</span> urllib.robotparser <span class="kw">import</span> RobotFileParser
+
+rp = RobotFileParser()
+rp.set_url(<span class="str">"https://example.com/robots.txt"</span>)
+rp.read()  <span class="comment"># Fetches and parses the file</span>
+
+<span class="comment"># Check access for your user agent</span>
+allowed = rp.can_fetch(<span class="str">"MyBot/1.0"</span>, <span class="str">"https://example.com/page"</span>)
+
+<span class="comment"># Get crawl delay</span>
+delay = rp.crawl_delay(<span class="str">"MyBot/1.0"</span>)
+
+<span class="comment"># Get request rate</span>
+rate = rp.request_rate(<span class="str">"MyBot/1.0"</span>)
+
+<span class="comment"># Get sitemaps</span>
+sitemaps = rp.site_maps()</pre>
+                    </div>
+
+                    <div class="ethics-box">
+                        <h4>⚖️ Ethical Scraping Guidelines</h4>
+                        <ul>
+                            <li>Always check and respect <code>robots.txt</code></li>
+                            <li>Use a descriptive User-Agent identifying your bot</li>
+                            <li>Respect <code>Crawl-delay</code> to avoid overloading servers</li>
+                            <li>Only scrape publicly available, non-sensitive data</li>
+                            <li>Cache results — don't re-fetch the same page repeatedly</li>
+                            <li>Check the site's Terms of Service for scraping policies</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Tech Stack -->
+<section id="stack" class="concept-section section-pad bg-dark-alt">
+    <div class="container">
+        <div class="concept-section-header">
+            <div class="cs-icon">🛠️</div>
+            <div>
+                <div class="cs-label">Project</div>
+                <h2>Tech Stack</h2>
+                <p>Every library used in this project and why</p>
+            </div>
+        </div>
+        <div class="stack-grid">
+            <div class="stack-card">
+                <div class="stack-icon">🐍</div>
+                <div class="stack-name">Python 3.10+</div>
+                <div class="stack-desc">Core language. All modules leverage the standard library.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-icon">🌶️</div>
+                <div class="stack-name">Flask</div>
+                <div class="stack-desc">Lightweight WSGI web framework for the UI and API routes.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-icon">🔒</div>
+                <div class="stack-name">ssl</div>
+                <div class="stack-desc">Standard library module wrapping OpenSSL for TLS inspection.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-icon">🌐</div>
+                <div class="stack-name">socket</div>
+                <div class="stack-desc">Low-level network interface for DNS resolution and TCP connections.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-icon">🍜</div>
+                <div class="stack-name">BeautifulSoup4</div>
+                <div class="stack-desc">HTML/XML parsing library for structured data extraction from web pages.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-icon">🤖</div>
+                <div class="stack-name">robotparser</div>
+                <div class="stack-desc"><code>urllib.robotparser</code> — built-in robots.txt parser for ethical crawling.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-icon">#️⃣</div>
+                <div class="stack-name">hashlib</div>
+                <div class="stack-desc">Standard library for cryptographic hashing — used for MD5 JA3 hash generation.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-icon">🔗</div>
+                <div class="stack-name">urllib</div>
+                <div class="stack-desc">URL handling, HTTP requests, and URL parsing across the project.</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
